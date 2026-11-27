@@ -3,6 +3,7 @@ import express, {Request, Response} from "express";
 import { AppDataSource } from "../data-source";
 import { Situation } from "../entity/Situations";
 import { PaginationService } from "../services/PaginationService";
+import * as yup from "yup"; // Importando a biblioteca de validação de dados
 
 // Criando aplicação Express -> ROTAS
 const router = express();
@@ -68,6 +69,14 @@ router.post("/situations", async(req:Request, res: Response) => {
     try{
         var data = req.body;
 
+        const schema = yup.object().shape({
+            nameSituation: yup.string()
+                .required("O campo do nome deve ser obrigatório !!!!!!!!!")
+                .min(3, "o campo do nome deve ter no mínimo 3 caracteres !!!!")
+        });
+
+        await schema.validate(data, { abortEarly: false });
+
         const situationRepository = AppDataSource.getRepository(Situation);
         const newSituation = situationRepository.create(data);
 
@@ -79,7 +88,15 @@ router.post("/situations", async(req:Request, res: Response) => {
         });
 
     }catch(error){
+        if(error instanceof yup.ValidationError){
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+        }
+
         console.error(error);
+
         res.status(500).json({
             messagem: "Erro ao cadastrar situação!!",
         });
@@ -93,6 +110,14 @@ router.put("/situations/:id", async(req:Request, res:Response) => {
         const id = Number(req.params.id); // Converte um "texto" -> para um valor NUMÉRICO real
 
         var data = req.body;
+
+        const schema = yup.object().shape({
+            nameSituation: yup.string()
+                .required("O campo do nome deve ser obrigatório !!!!!!!!!")
+                .min(3, "o campo do nome deve ter no mínimo 3 caracteres !!!!")
+        });
+
+        await schema.validate(data, { abortEarly: false });
 
         const situationRepository = AppDataSource.getRepository(Situation);
         
@@ -117,10 +142,18 @@ router.put("/situations/:id", async(req:Request, res:Response) => {
         });
 
     } catch (error) {
+        if(error instanceof yup.ValidationError){
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+
+        }
+
         res.status(500).json({
             messagem : "Erro ao atualizar a situação",
         })
-        return
+
     }
 })
 
