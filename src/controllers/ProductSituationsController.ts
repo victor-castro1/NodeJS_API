@@ -4,6 +4,7 @@ import { AppDataSource } from "../data-source";
 import { ProductSituation } from "../entity/Products_situations";
 import { PaginationService } from "../services/PaginationService";
 import * as yup from "yup"; // Importando a biblioteca de validação de dados
+import { Not } from "typeorm";
 
 // Criando aplicação Express -> ROTAS
 const router = express();
@@ -78,6 +79,19 @@ router.post("/product-situations", async(req:Request, res: Response) => {
         await schema.validate(data, { abortEarly: false });
 
         const productSituationRepository = AppDataSource.getRepository(ProductSituation);
+
+        // Verifica se já existe uma situação com o mesmo nome no banco de dados
+        const existingProductSituation = await productSituationRepository.findOne({
+            where: { name: data.name }
+        })
+
+        if(existingProductSituation){
+            res.status(400).json({
+                messagem: "Já existe uma situação de produto com esse nome cadastrada no banco de dados!!",
+            });
+            return;
+        }
+
         const newProductSituation = productSituationRepository.create(data);
 
         await productSituationRepository.save(newProductSituation);
@@ -128,6 +142,21 @@ router.put("/product-situations/:id", async(req:Request, res:Response) => {
             });
             return
         }
+
+        const existingProductSituation = await productSituationRepository.findOne({
+            where: {
+                name: data.name,
+                id: Not(id)  // Excluir o registro atual da verificação
+            }
+        })
+
+        if (existingProductSituation) {
+            res.status(400).json({
+                messagem: "Já existe uma situação de produto com esse nome cadastrada no banco de dados!!",
+            });
+            return;
+        }
+
 
         // Atualiza dados da situação
         productSituationRepository.merge(productSituation, data)

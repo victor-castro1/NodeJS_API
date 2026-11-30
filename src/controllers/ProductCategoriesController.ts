@@ -4,6 +4,7 @@ import { AppDataSource } from "../data-source";
 import { ProductCategory } from "../entity/Product_categories";
 import { PaginationService } from "../services/PaginationService";
 import * as yup from "yup"; // Importando a biblioteca de validação de dados
+import { Not } from "typeorm";
 
 // Criando aplicação Express -> ROTAS
 const router = express();
@@ -79,6 +80,20 @@ router.post("/product-categories", async(req:Request, res: Response) => {
         await schema.validate(data, { abortEarly: false });
 
         const productCategoryRepository = AppDataSource.getRepository(ProductCategory);
+
+        // Verifica se já existe uma categoria com o mesmo nome no banco de dados
+        const existingProductCategory = await productCategoryRepository.findOne({
+            where: { name: data.name }
+        })
+
+        if(existingProductCategory){
+            res.status(400).json({
+                messagem: "Já existe uma categoria com esse nome cadastrada no banco de dados!!",
+            });
+            return;
+        }
+
+
         const newProductCategory = productCategoryRepository.create(data);
 
         await productCategoryRepository.save(newProductCategory);
@@ -130,6 +145,21 @@ router.put("/product-categories/:id", async(req:Request, res:Response) => {
             });
             return
         }
+
+        const existingProductCategory = await productCategoryRepository.findOne({
+            where: {
+                name: data.name,
+                id: Not(id)  // Excluir o registro atual da verificação
+            }
+        })
+
+        if (existingProductCategory) {
+            res.status(400).json({
+                messagem: "Já existe uma categoria com esse nome cadastrada no banco de dados!!",
+            });
+            return;
+        }
+
 
         // Atualiza dados da categoria
         productCategoryRepository.merge(productCategory, data)

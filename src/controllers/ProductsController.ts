@@ -2,7 +2,7 @@ import express, {Request, Response} from "express";
 import { AppDataSource } from "../data-source";
 import { Product } from "../entity/Products";
 import { PaginationService } from "../services/PaginationService";
-import { DeepPartial } from "typeorm";
+import { DeepPartial, Not } from "typeorm";
 import * as yup from "yup"; // Importando a biblioteca de validação de dados
 
 const router = express();
@@ -77,6 +77,23 @@ router.post("/products", async(req:Request, res:Response) => {
 
         const productRepository = AppDataSource.getRepository(Product);
 
+        // Verifica se já existe um produto com o mesmo nome, categoria e situação
+        const existingProduct = await productRepository.findOne({
+            where: {
+                name,
+                category: { id: Number(productCategoryId) },
+                situation: { id: Number(productSituationId) },
+            }
+        })
+
+        if (existingProduct) {
+            res.status(400).json({
+                messagem: "Já existe um produto com esse nome, categoria e situação cadastrado no banco de dados!!",
+            });
+            return;
+        }
+
+
         const newProduct = productRepository.create({
             name,
             category: { id: Number(productCategoryId) },
@@ -129,7 +146,11 @@ router.put("/products/:id", async(req:Request, res:Response) => {
         const { name, productCategoryId, productSituationId } = data;
 
         const productRepository = AppDataSource.getRepository(Product);
-        const product = await productRepository.findOneBy({ id });
+
+        const product = await productRepository.findOne({
+            where: { id },
+            relations: { category: true, situation: true },
+        });
 
         if (!product) {
             res.status(404).json({
@@ -137,6 +158,28 @@ router.put("/products/:id", async(req:Request, res:Response) => {
             });
             return
         }
+
+        // Valores finais do produto depois da atualização
+        const finalName = name !== undefined ? name : product.name;
+        const finalCategoryId = productCategoryId !== undefined ? Number(productCategoryId) : product.category.id;
+        const finalSituationId = productSituationId !== undefined ? Number(productSituationId) : product.situation.id;
+
+        const existingProduct = await productRepository.findOne({
+            where: {
+                name: finalName,
+                category: { id: finalCategoryId },
+                situation: { id: finalSituationId },
+                id: Not(id)  // Excluir o registro atual da verificação
+            }
+        })
+
+        if (existingProduct) {
+            res.status(400).json({
+                messagem: "Já existe um produto com esse nome, categoria e situação cadastrado no banco de dados!!",
+            });
+            return;
+        }
+
 
         const updateData: DeepPartial<Product> = {};
 

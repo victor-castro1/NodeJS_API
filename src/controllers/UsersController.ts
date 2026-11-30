@@ -2,7 +2,7 @@ import express, {Request, Response} from "express";
 import { AppDataSource } from "../data-source";
 import { User } from "../entity/Users";
 import { PaginationService } from "../services/PaginationService";
-import { DeepPartial } from "typeorm";
+import { DeepPartial, Not } from "typeorm";
 import * as yup from "yup"; // Importando a biblioteca de validação de dados
 
 const router = express();
@@ -79,6 +79,19 @@ router.post("/users", async(req:Request, res:Response) => {
         const { name, email, situationId } = data;
 
         const userRepository = AppDataSource.getRepository(User);
+
+        // Verifica se já existe um usuário com o mesmo e-mail
+        const existingUser = await userRepository.findOne({
+            where: { email }
+        })
+
+        if (existingUser) {
+            res.status(400).json({
+                messagem: "Já existe um usuário com esse e-mail cadastrado no banco de dados!!",
+            });
+            return;
+        }
+
         const newUser = userRepository.create({
             name,
             email,
@@ -139,6 +152,23 @@ router.put("/users/:id", async(req:Request, res:Response) => {
             });
             return
         }
+
+        if (email !== undefined) {
+            const existingUser = await userRepository.findOne({
+                where: {
+                    email,
+                    id: Not(id)  // Excluir o registro atual da verificação
+                }
+            })
+
+            if (existingUser) {
+                res.status(400).json({
+                    messagem: "Já existe um usuário com esse e-mail cadastrado no banco de dados!!",
+                });
+                return;
+            }
+        }
+
 
         const updateData: DeepPartial<User> = {};
 
