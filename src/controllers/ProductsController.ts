@@ -3,6 +3,7 @@ import { AppDataSource } from "../data-source";
 import { Product } from "../entity/Products";
 import { PaginationService } from "../services/PaginationService";
 import { DeepPartial } from "typeorm";
+import * as yup from "yup"; // Importando a biblioteca de validação de dados
 
 const router = express();
 
@@ -51,13 +52,35 @@ router.get("/products/:id", async(req:Request, res:Response) => {
 
 router.post("/products", async(req:Request, res:Response) => {
     try{
-        const { name, productCategoryId, productSituationId } = req.body;
+        const data = req.body;
+
+        // Mesma coisa que foi usada no UsersController, mas com validação para os campos de produto
+        const schema = yup.object().shape({
+            name: yup.string()
+                .required("O campo nome é obrigatório!")
+                .min(3, "O nome deve ter no mínimo 3 caracteres!"),
+
+            productCategoryId: yup.number()
+                .required("O campo categoria é obrigatório!")
+                .integer("A categoria deve ser um número inteiro!")
+                .positive("A categoria deve ser um número positivo!"),
+
+            productSituationId: yup.number()
+                .required("O campo situação é obrigatório!")
+                .integer("A situação deve ser um número inteiro!")
+                .positive("A situação deve ser um número positivo!"),
+        });
+
+        await schema.validate(data, { abortEarly: false });
+
+        const { name, productCategoryId, productSituationId } = data;
 
         const productRepository = AppDataSource.getRepository(Product);
+
         const newProduct = productRepository.create({
             name,
-            category: { id: productCategoryId },
-            situation: { id: productSituationId },
+            category: { id: Number(productCategoryId) },
+            situation: { id: Number(productSituationId) },
         });
 
         await productRepository.save(newProduct);
@@ -68,6 +91,13 @@ router.post("/products", async(req:Request, res:Response) => {
         });
 
     }catch(error){
+        if(error instanceof yup.ValidationError){
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+        }
+
         console.error(error);
         res.status(500).json({
             messagem: "Erro ao cadastrar produto!!",
@@ -78,7 +108,25 @@ router.post("/products", async(req:Request, res:Response) => {
 router.put("/products/:id", async(req:Request, res:Response) => {
     try{
         const id = Number(req.params.id);
-        const { name, productCategoryId, productSituationId } = req.body;
+        const data = req.body;
+
+        // No campo, o usuário pode enviar, mas não é obrigatório, mas se for enviado, precisa ser válido
+        const schema = yup.object().shape({
+            name: yup.string()
+                .min(3, "O nome deve ter no mínimo 3 caracteres!"),
+
+            productCategoryId: yup.number()
+                .integer("A categoria deve ser um número inteiro!")
+                .positive("A categoria deve ser um número positivo!"),
+
+            productSituationId: yup.number()
+                .integer("A situação deve ser um número inteiro!")
+                .positive("A situação deve ser um número positivo!"),
+        });
+
+        await schema.validate(data, { abortEarly: false });
+
+        const { name, productCategoryId, productSituationId } = data;
 
         const productRepository = AppDataSource.getRepository(Product);
         const product = await productRepository.findOneBy({ id });
@@ -111,6 +159,13 @@ router.put("/products/:id", async(req:Request, res:Response) => {
         });
 
     } catch (error) {
+        if(error instanceof yup.ValidationError){
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+        }
+
         res.status(500).json({
             messagem: "Erro ao atualizar produto",
         });

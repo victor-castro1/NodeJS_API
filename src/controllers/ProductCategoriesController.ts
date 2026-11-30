@@ -3,6 +3,7 @@ import express, {Request, Response} from "express";
 import { AppDataSource } from "../data-source";
 import { ProductCategory } from "../entity/Product_categories";
 import { PaginationService } from "../services/PaginationService";
+import * as yup from "yup"; // Importando a biblioteca de validação de dados
 
 // Criando aplicação Express -> ROTAS
 const router = express();
@@ -68,6 +69,15 @@ router.post("/product-categories", async(req:Request, res: Response) => {
     try{
         var data = req.body;
 
+        const schema = yup.object().shape({
+
+            name: yup.string()
+                .required("O campo nome é obrigatório!")
+                .min(3, "O nome deve ter no mínimo 3 caracteres!")
+        });
+
+        await schema.validate(data, { abortEarly: false });
+
         const productCategoryRepository = AppDataSource.getRepository(ProductCategory);
         const newProductCategory = productCategoryRepository.create(data);
 
@@ -79,6 +89,13 @@ router.post("/product-categories", async(req:Request, res: Response) => {
         });
 
     }catch(error){
+        if(error instanceof yup.ValidationError){
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+        }
+
         console.error(error);
         res.status(500).json({
             messagem: "Erro ao cadastrar categoria!!",
@@ -93,6 +110,15 @@ router.put("/product-categories/:id", async(req:Request, res:Response) => {
         const id = Number(req.params.id); // Converte um "texto" -> para um valor NUMÉRICO real
 
         var data = req.body;
+
+        const schema = yup.object().shape({
+            
+            name: yup.string()
+                .required("O campo nome é obrigatório!")
+                .min(3, "O nome deve ter no mínimo 3 caracteres!")
+        });
+
+        await schema.validate(data, { abortEarly: false });
 
         const productCategoryRepository = AppDataSource.getRepository(ProductCategory);
         
@@ -117,6 +143,13 @@ router.put("/product-categories/:id", async(req:Request, res:Response) => {
         });
 
     } catch (error) {
+        if(error instanceof yup.ValidationError){
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+        }
+
         res.status(500).json({
             messagem : "Erro ao atualizar a categoria",
         })

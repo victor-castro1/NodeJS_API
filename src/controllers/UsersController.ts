@@ -3,6 +3,7 @@ import { AppDataSource } from "../data-source";
 import { User } from "../entity/Users";
 import { PaginationService } from "../services/PaginationService";
 import { DeepPartial } from "typeorm";
+import * as yup from "yup"; // Importando a biblioteca de validação de dados
 
 const router = express();
 
@@ -51,7 +52,31 @@ router.get("/users/:id", async(req:Request, res:Response) => {
 
 router.post("/users", async(req:Request, res:Response) => {
     try{
-        const { name, email, situationId } = req.body;
+        const data = req.body;
+
+        // Para fazer o teste, utilize o Postman ou Insomnia, e envie um JSON no corpo da requisição
+        // fica bem mais fácil para testar
+        const schema = yup.object().shape({
+            // Validação do campo nome 
+            name: yup.string()
+                .required("O campo nome é obrigatório!")
+                .min(3, "O nome deve ter no mínimo 3 caracteres!"),
+
+            // Validação do campo e-mail
+            email: yup.string()
+                .required("O campo e-mail é obrigatório!")
+                .email("Informe um e-mail válido!"),
+            
+            // Validação do campo situação 
+            situationId: yup.number()
+                .required("O campo situação é obrigatório!")
+                .integer("A situação deve ser um número inteiro!")
+                .positive("A situação deve ser um número positivo!"),
+        });
+
+        await schema.validate(data, { abortEarly: false });
+
+        const { name, email, situationId } = data;
 
         const userRepository = AppDataSource.getRepository(User);
         const newUser = userRepository.create({
@@ -68,6 +93,13 @@ router.post("/users", async(req:Request, res:Response) => {
         });
 
     }catch(error){
+        if(error instanceof yup.ValidationError){
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+        }
+
         console.error(error);
         res.status(500).json({
             messagem: "Erro ao cadastrar usuário!!",
@@ -78,7 +110,25 @@ router.post("/users", async(req:Request, res:Response) => {
 router.put("/users/:id", async(req:Request, res:Response) => {
     try{
         const id = Number(req.params.id);
-        const { name, email, situationId } = req.body;
+        const data = req.body;
+
+        // Tem a mesma processo que o POST, mas sem a obrigatoriedade de enviar os campos
+        const schema = yup.object().shape({
+
+            name: yup.string()
+                .min(3, "O nome deve ter no mínimo 3 caracteres!"),
+
+            email: yup.string()
+                .email("Informe um e-mail válido!"),
+
+            situationId: yup.number()
+                .integer("A situação deve ser um número inteiro!")
+                .positive("A situação deve ser um número positivo!"),
+        });
+
+        await schema.validate(data, { abortEarly: false });
+
+        const { name, email, situationId } = data;
 
         const userRepository = AppDataSource.getRepository(User);
         const user = await userRepository.findOneBy({ id });
@@ -111,6 +161,13 @@ router.put("/users/:id", async(req:Request, res:Response) => {
         });
 
     } catch (error) {
+        if(error instanceof yup.ValidationError){
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+        }
+
         res.status(500).json({
             messagem: "Erro ao atualizar usuário",
         });
