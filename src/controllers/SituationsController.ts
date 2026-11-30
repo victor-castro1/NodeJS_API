@@ -4,6 +4,7 @@ import { AppDataSource } from "../data-source";
 import { Situation } from "../entity/Situations";
 import { PaginationService } from "../services/PaginationService";
 import * as yup from "yup"; // Importando a biblioteca de validação de dados
+import { Not } from "typeorm";
 
 // Criando aplicação Express -> ROTAS
 const router = express();
@@ -78,6 +79,19 @@ router.post("/situations", async(req:Request, res: Response) => {
         await schema.validate(data, { abortEarly: false });
 
         const situationRepository = AppDataSource.getRepository(Situation);
+
+        // Aqui ele verifica se já existe uma situação com o mesmo nome no banco de dados :)
+        const existingSituation = await situationRepository.findOne({
+            where: { nameSituation: data.nameSituation }
+        })
+
+        if(existingSituation){
+            res.status(400).json({
+                messagem: "Já existe uma situação com esse nome cadastrada no banco de dados!!",
+            });
+            return;
+        }
+
         const newSituation = situationRepository.create(data);
 
         await situationRepository.save(newSituation);
@@ -128,6 +142,20 @@ router.put("/situations/:id", async(req:Request, res:Response) => {
                 messagem: "Situação não encontrada!",
             });
             return
+        }
+
+        const existingSituation = await situationRepository.findOne({
+            where: { 
+                nameSituation: data.nameSituation,
+                id: Not(id)  // Excluir o registro atual da verificação
+            }
+        })
+
+        if (existingSituation) {
+            res.status(400).json({
+                messagem: "Já existe uma situação com esse nome cadastrada no banco de dados!!",
+            });
+            return;
         }
 
         // Atualiza dados da situação
