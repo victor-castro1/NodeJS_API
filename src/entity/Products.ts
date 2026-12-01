@@ -10,7 +10,16 @@ export class Product {
   id!: number;                                                                                                      
 
   @Column()
-  name!: string;
+  name!: string;                                                                                                    // Nome do produto
+
+  @Column({ unique: true })      
+  slug!: string;                                                                                                    // Slug -> URL amigável para o produto                                                                                     
+
+  @Column()
+  description!: string;
+
+  @Column({ type: "decimal", precision: 10, scale: 2 })                                                             // Define o tipo de dado -> decimal, com precisão de 10 dígitos e 2 casas decimais 
+  price!: number;                                                                                                   // Preço do produto
 
   @ManyToOne(() => ProductSituation,(situation) => situation.products)                                              // Relação: vários produto -> única situação
   @JoinColumn({ name: "productSituationId" })                                                                       // Chave FK -> referencia outra tabela

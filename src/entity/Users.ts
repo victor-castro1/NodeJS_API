@@ -4,16 +4,16 @@ import { Situation } from "./Situations";
 @Entity('users')
 export class User {
     @PrimaryGeneratedColumn()
-    id!: number;
+    id!: number;                                                            // Chave primária (PK) -> identificação do usuário
 
     @Column()
-    name!: string;
+    name!: string;                                                          // Nome do usuário  
 
     @Column({ unique: true })
-    email!: string;
+    email!: string;                                                         // E-mail do usuário -> único (não pode repetir)
 
     @Column()
-    password!: string;
+    password!: string;                                                      // Senha do usuário -> não pode ser nula
 
     @ManyToOne(() => Situation, (situation) => situation.users)
     @JoinColumn({ name: "situationId" })

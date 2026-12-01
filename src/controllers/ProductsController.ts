@@ -4,6 +4,7 @@ import { Product } from "../entity/Products";
 import { PaginationService } from "../services/PaginationService";
 import { DeepPartial, Not } from "typeorm";
 import * as yup from "yup"; // Importando a biblioteca de validação de dados
+import slugify from "slugify";
 
 const router = express();
 
@@ -60,6 +61,29 @@ router.post("/products", async(req:Request, res:Response) => {
                 .required("O campo nome é obrigatório!")
                 .min(3, "O nome deve ter no mínimo 3 caracteres!"),
 
+            slug: yup
+                .string()
+                .required("O campo slug é obrigatório!")
+                .min(3, "O slug deve ter no mínimo 3 caracteres!")
+                .max(255, "O slug deve ter no máximo 255 caracteres!"),
+
+            description: yup
+                .string()
+                .required("O campo descrição é obrigatório!")
+                .min(10, "A descrição deverá ter pelo menos 10 caracteres!"),
+              
+            price: yup
+                .number()
+                .required("O campo preço é obrigatório!!!!!!")
+                .positive("O preço deve ser um número positivo!")
+                .typeError("O preço deve ser um número!")
+                .test(
+                    "is-decimal",
+                    "O preço deve ter no máximo 2 casas decimais!",
+                    (value) => 
+                        /^\d+(\.\d{1,2})?$/.test(value?.toString() || "")
+                ),
+
             productCategoryId: yup.number()
                 .required("O campo categoria é obrigatório!")
                 .integer("A categoria deve ser um número inteiro!")
@@ -73,16 +97,14 @@ router.post("/products", async(req:Request, res:Response) => {
 
         await schema.validate(data, { abortEarly: false });
 
-        const { name, productCategoryId, productSituationId } = data;
+        data.slug = slugify(data.name, { lower: true, strict: true });
 
         const productRepository = AppDataSource.getRepository(Product);
 
         // Verifica se já existe um produto com o mesmo nome, categoria e situação
         const existingProduct = await productRepository.findOne({
             where: {
-                name,
-                category: { id: Number(productCategoryId) },
-                situation: { id: Number(productSituationId) },
+               slug: data.slug
             }
         })
 
@@ -95,9 +117,7 @@ router.post("/products", async(req:Request, res:Response) => {
 
 
         const newProduct = productRepository.create({
-            name,
-            category: { id: Number(productCategoryId) },
-            situation: { id: Number(productSituationId) },
+            slug: data.slug,
         });
 
         await productRepository.save(newProduct);

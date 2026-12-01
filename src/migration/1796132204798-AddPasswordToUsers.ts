@@ -6,7 +6,7 @@ export class AddPasswordToUsers1796132204798 implements MigrationInterface {
         await queryRunner.addColumn('Users', new TableColumn({
             name:"password",
             type:"varchar",
-            isNullable: false, // Não pode ser nula
+            isNullable: false, // O campo nunca vai ser nulo
         }));
 
         // Ajustar a ordem da coluna no banco de dados
