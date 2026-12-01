@@ -4,7 +4,8 @@ import { ProductCategory } from "./Product_categories";                         
 import { ProductSituation } from "./Products_situations";                                                           // Localiza -> situação (produtos)
 
 @Entity("products")                                                                                                 // Classe -> Product <> Tabela (sql )-> "produtcs"
-export class Product {                                                                                              
+export class Product {       
+
   @PrimaryGeneratedColumn()                                                                                         // PK para id -> como identificação
   id!: number;                                                                                                      
 

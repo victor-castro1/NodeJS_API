@@ -29,8 +29,8 @@ export default class CreateUsersSeeds {
         }
 
         const users = [
-            {name: "Juninho", email: "juninho@example.com", situationName: "Ativo"},
-            {name: "ETZAO", email: "etzao@example.com", situationName: "Pendente"},
+            {name: "Juninho", email: "juninho@example.com", password: "0123456789ABCDEF" , situationName: "Ativo"},
+            {name: "ETZAO", email: "etzao@example.com", password: "0123456789ABCDEF", situationName: "Pendente"},
         ]
 
         // Vai passar por cada registro de arrays da lista 'users'

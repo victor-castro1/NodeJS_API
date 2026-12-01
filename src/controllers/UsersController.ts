@@ -97,6 +97,7 @@ router.get("/users/:id", async(req:Request, res:Response) => {
 {
     "name": "Bob Esponja",
     "email": "bob_esponja@hotmail.com",
+    "password": "1234567890",
     "situation": 1
 }
 */
@@ -121,6 +122,10 @@ router.post("/users", async(req:Request, res:Response) => {
             email: yup.string()
                 .required("O campo e-mail é obrigatório!")
                 .email("Informe um e-mail válido!"),
+
+            password: yup.string()
+                .required("O campo senha é obrigatório!!!!!!")
+                .min(12, "A senha deve ter no mínimo 12 caracteres para a segurança"),
             
             // Validação do campo situação 
             situationId: yup.number()
