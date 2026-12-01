@@ -23,7 +23,7 @@ const app = express()
 app.use(express.json());
 
 // Criação do Middleware para permitir requisição EXTERNA
-app.use(cors)
+app.use(cors())
 
 // Incluir os controller
 import TestConnectionController from "./controllers/TestConnectionController"
