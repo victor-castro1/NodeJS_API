@@ -98,7 +98,7 @@ router.get("/users/:id", async(req:Request, res:Response) => {
     "name": "Bob Esponja",
     "email": "bob_esponja@hotmail.com",
     "password": "0123456789ABCDEF",
-    "situation": 1
+    "situationId": 1
 }
 */
 
@@ -137,7 +137,7 @@ router.post("/users", async(req:Request, res:Response) => {
 
         await schema.validate(data, { abortEarly: false });
 
-        const { name, email, situationId } = data;
+        const { name, email, password, situationId } = data;
 
         const userRepository = AppDataSource.getRepository(User);
 
@@ -158,6 +158,7 @@ router.post("/users", async(req:Request, res:Response) => {
         const newUser = userRepository.create({
             name,
             email,
+            password,
             situation: { id: Number(situationId) },
         });
 
@@ -196,9 +197,9 @@ router.post("/users", async(req:Request, res:Response) => {
 
 /*
 {
-    "name": "Kakakaka"
-    "email": "kakakaka@hotmail.com"
-    "situation": 1
+    "name": "Kakakaka",
+    "email": "kakakaka@hotmail.com",
+    "situationId": 1
 }
 */
 
@@ -248,7 +249,7 @@ router.put("/users/:id", async(req:Request, res:Response) => {
         if (email !== undefined) {
             const existingUser = await userRepository.findOne({
                 where: {
-                    email,
+                    email: data.email,
                     id: Not(id)  // Excluir o registro atual da verificação
                 }
             })

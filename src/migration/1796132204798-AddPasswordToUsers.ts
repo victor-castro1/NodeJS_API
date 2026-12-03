@@ -3,19 +3,23 @@ import { MigrationInterface, QueryRunner, TableColumn } from "typeorm";
 export class AddPasswordToUsers1796132204798 implements MigrationInterface {
 
     public async up(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.addColumn('Users', new TableColumn({
-            name:"password",
-            type:"varchar",
-            isNullable: false, // O campo nunca vai ser nulo
+        await queryRunner.addColumn("users", new TableColumn({
+            name: "password",
+            type: "varchar",
+            length: "255",
+            isNullable: true,
         }));
 
-        // Ajustar a ordem da coluna no banco de dados
-        await queryRunner.query(`ALTER TABLE users MODIFY COLUMN password varchar(255) AFTER email`);
+        await queryRunner.query(
+            "UPDATE users SET password = '' WHERE password IS NULL"
+        );
 
+        await queryRunner.query(
+            "ALTER TABLE users MODIFY COLUMN password varchar(255) NOT NULL AFTER email"
+        );
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.dropColumn("users", "password")
     }
-
 }

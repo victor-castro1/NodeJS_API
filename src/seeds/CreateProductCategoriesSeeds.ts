@@ -16,9 +16,7 @@ export default class CreateProductCategoriesSeeds {
         }
 
         const productCategories = [
-            {name: "Eletrônicos"},
-            {name: "Acessórios"},
-            {name: "Móveis"},
+            {name: "Curso de Programação"},
         ]
 
         await productCategoryRepository.save(productCategories)

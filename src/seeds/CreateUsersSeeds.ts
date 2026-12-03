@@ -60,6 +60,7 @@ export default class CreateUsersSeeds {
             const user = userRepository.create({
                 name: userData.name,
                 email: userData.email,
+                password: userData.password,
                 situation,
             });
 

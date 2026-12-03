@@ -15,7 +15,7 @@ export class User {
     @Column()
     password!: string;                                                      // Senha do usuário -> não pode ser nula
 
-    @ManyToOne(() => Situation, (situation) => situation.users)
+    @ManyToOne(() => Situation, (situation) => situation.users, { nullable: false, onDelete: "CASCADE" })
     @JoinColumn({ name: "situationId" })
     situation!: Situation;
 
