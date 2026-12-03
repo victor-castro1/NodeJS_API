@@ -21,12 +21,14 @@ import * as yup from "yup";
 // Importar a biblioteca para criptografar a senha do usuário
 import bcrypt from "bcryptjs";
 
+// Importar o middleware de autenticação
+import { verifyToken } from "../middleware/authMiddleWare";
 
 const router = express();
 
 // Criar a rota -> Listar os usuários
 // Endereço para acessar a API <> atráves da aplicação Externa c/ GET: url -> http://localhost:8080/users?page=1&limit=10
-router.get("/users", async(req:Request, res:Response) => {
+router.get("/users", verifyToken, async(req:Request, res:Response) => {
     try{
 
         // Obter o repositório da entidade User
@@ -57,7 +59,7 @@ router.get("/users", async(req:Request, res:Response) => {
 
 // Rota para visualizar um usuário ESPECÍFICO
 // Endereço para acessar a api no POSTMAN -> url -> http://localhost:8080/users/:id
-router.get("/users/:id", async(req:Request, res:Response) => {
+router.get("/users/:id", verifyToken, async(req:Request, res:Response) => {
     try{
 
         // Obter o ID do usuário -> a partir dos parâmetros da requisição
@@ -106,7 +108,7 @@ router.get("/users/:id", async(req:Request, res:Response) => {
 */
 
 
-router.post("/users", async(req:Request, res:Response) => {
+router.post("/users", verifyToken, async(req:Request, res:Response) => {
     try {
 
         // Receber os dados enviados -> no corpo da requisição
@@ -202,7 +204,7 @@ router.post("/users", async(req:Request, res:Response) => {
     "password": "0123456789ABCDEF"
 }
 */
-router.put("/users-password/:id", async(req:Request, res:Response) => {
+router.put("/users-password/:id", verifyToken, async(req:Request, res:Response) => {
     try {
 
         // Obter o ID do usuário -> a partir dos parâmetros da requisição

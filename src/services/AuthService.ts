@@ -6,6 +6,11 @@ import { AppDataSource } from "../data-source";
 
 import jwt from "jsonwebtoken";
 
+import dotenv from "dotenv";
+
+// Carregar as variáveis de ambiente do arquivo .env
+dotenv.config();
+
 // Classe responsável por realizar a autenticação do usuário
 export class AuthService {
     private userRepository = AppDataSource.getRepository(User);
@@ -34,8 +39,6 @@ export class AuthService {
         if (!isPasswordValid) {
             throw new Error("Usuário ou senha inválidos");
         }
-
-        // Gerar um token JWT para o usuário autenticado
 
         // O token inclui o TD do usuário e expira em 7 dias  
         const token = jwt.sign({id: user.id}, process.env.JWT_SECRET as string, { expiresIn: '7d' });
