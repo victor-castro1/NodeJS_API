@@ -7,6 +7,8 @@ import { User } from "../entity/Users"
 // Importando a Entidade(tabela) -> Situations
 import { Situation } from "../entity/Situations"
 
+// Importando biblioteca para criptografar a senha do usuário
+import bcrypt from "bcryptjs"
 
 export default class CreateUsersSeeds {
 
@@ -33,7 +35,7 @@ export default class CreateUsersSeeds {
                 id: 1, 
                 name: "Juninho", 
                 email: "juninho@example.com", 
-                password: "0123456789ABCDEF" , 
+                password: await bcrypt.hash("0123456789ABCDEF", 10),
                 situationName: "Ativo"
             },
 
@@ -41,7 +43,7 @@ export default class CreateUsersSeeds {
                 id: 2, 
                 name: "ETZAO",
                 email: "etzao@example.com", 
-                password: "0123456789ABCDEF", 
+                password: await bcrypt.hash("0123456789ABCDEF", 10), 
                 situationName: "Pendente"
             },
         ]

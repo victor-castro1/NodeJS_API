@@ -18,6 +18,9 @@ import { Not } from "typeorm";
 // Importar a biblioteca para conseguir validar os dados -> cadastrar (POST) e editar (PUT)
 import * as yup from "yup"; 
 
+// Importar a biblioteca para criptografar a senha do usuário
+import bcrypt from "bcryptjs";
+
 
 const router = express();
 
@@ -154,11 +157,14 @@ router.post("/users", async(req:Request, res:Response) => {
             return;
         }
 
+        // Criptografiar a senha do usuário -> para segurança
+        data.password = await bcrypt.hash(data.password, 10);
+
         // Criando -> novo usuário do registro
         const newUser = userRepository.create({
             name,
             email,
-            password,
+            password: data.password,
             situation: { id: Number(situationId) },
         });
 
@@ -187,6 +193,77 @@ router.post("/users", async(req:Request, res:Response) => {
         });
     }
 })
+
+
+// Rota para alterar somente a senha de um usuário.
+// PUT /users-password/:id
+/*
+{
+    "password": "0123456789ABCDEF"
+}
+*/
+router.put("/users-password/:id", async(req:Request, res:Response) => {
+    try {
+
+        // Obter o ID do usuário -> a partir dos parâmetros da requisição
+        const id = Number(req.params.id);
+
+        // Receber os dados enviados -> no corpo da requisição
+        const data = req.body;
+
+        // Validar os dados utilizando o yup
+        const schema = yup.object().shape({
+            password: yup.string()
+                .required("O campo nova senha é obrigatório!")
+                .min(12, "A senha deve ter no mínimo 12 caracteres para a segurança"),
+        });
+
+        // Validar os dados -> se passaram pela validação
+        await schema.validate(data, { abortEarly: false });
+
+        // Obter os dados do corpo da requisição
+        const { password } = data;
+
+        // Obter o repositório da entidade User
+        const userRepository = AppDataSource.getRepository(User);
+
+        // Buscar o usuário no Banco de Dados pelo ID
+        const user = await userRepository.findOneBy({ id });
+
+        // Verificar se o usuário foi encontrado
+        if (!user) {
+            res.status(404).json({
+                messagem: "Usuário não encontrado!",
+            });
+            return;
+        }
+
+        // Criptografar antes de salvar 
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        userRepository.merge(user, { password: hashedPassword });
+
+        const updatedUser = await userRepository.save(user);
+
+        res.status(200).json({
+            messagem: "Senha do usuário atualizada com sucesso!!",
+            user: updatedUser
+        });
+        
+    } catch (error) {
+        if (error instanceof yup.ValidationError) {
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+        }
+
+        console.error(error);
+        res.status(500).json({
+            messagem: "Erro ao atualizar senha do usuário",
+        });
+    }
+});
 
 
 // Criação da rota -> EDITAR usuário
