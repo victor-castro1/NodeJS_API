@@ -14,6 +14,9 @@ import { User } from "../entity/Users";
 // Importar a biblioteca para gerar a chave de recuperação de senha
 import crypto from "crypto";
 
+// Importar o nodemailer
+import nodemailer from "nodemailer";
+
 // Criando aplicação Express -> ROTAS
 const router = express();
 
@@ -65,7 +68,7 @@ router.post("/", async (req: Request, res: Response) => {
 // Dados em formato de Objeto
 
 /*
-    "urlRecoverPassword": "http://localhost",
+    "urlRecoverPassword": "http://localhost", 
     "email": "baiao@baiao.com.br"
 */
 
@@ -94,11 +97,11 @@ router.post("/recover-password", async (req: Request, res: Response) => {
         const userRepository = AppDataSource.getRepository(User);
 
         // Recuperar o registro do banco de dados com base no e-mail informado
-        const user = await userRepository.findOneBy({ 
-            email: data.email 
+        const user = await userRepository.findOneBy({
+            email: data.email
         });
 
-        if(!user) {
+        if (!user) {
             res.status(400).json({
                 message: "Usuário não encontrado!"
             });
@@ -110,6 +113,65 @@ router.post("/recover-password", async (req: Request, res: Response) => {
 
         // Salvar as alterações no banco de dados
         await userRepository.save(user);
+
+        // Criar a variável com as credenciais do Servidor para enviar o e-mail
+        const transporter = nodemailer.createTransport({
+            host: process.env.EMAIL_HOST,
+            port: Number(process.env.EMAIL_PORT),
+            secure: false,
+            auth: {
+                user: process.env.EMAIL_USER,
+                pass: process.env.EMAIL_PASS
+            }
+        });
+
+        // Criar a variável com o conteúdo do e-mail
+
+        const message_content = {
+            from: process.env.EMAIL_FROM,
+            to: data.email,
+            subject: "Recuperar Senha",
+            text: `Prezando(a) ${user.name} \n\n
+            Informamos que a sua solicitação de alteração de senha foi recebida com sucesso.\n\n
+            Clique ou copie o link para criar uma nova senha em nosso sistema:
+            ${data.urlRecoverPassword}?email=${data.email}&key=${user.recoveryPassword}\n\n
+            Esta mensagem foi enviada a você pela empresa ${process.env.APP}.\n\n
+            Você está recebendo porque está cadastrado no banco de dados da empresa ${process.env.APP}.
+            Nenhum e-mail enviado pela empresa ${process.env.APP} tem arquivos anexados ou solicita
+            o preenchimento de senhas e informações cadastrais.\n\n`, // Conteúdo do e-mail somente texto
+            html: `Prezado(a) ${user.name} <br><br>
+            Informamos que a sua solicitação de alteração de senha foi recebida com sucesso.<br><br>
+            Clique no link para criar uma nova senha em nosso sistema:
+            <a href='${data.urlRecoverPassword}?email=${data.email}&key=${user.recoveryPassword}'>${data.urlRecoverPassword}?email=${data.email}
+            Esta mensagem foi enviada a você pela empresa ${process.env.APP}.<br><br>Você está recebendo porque está cadastrado no banco de
+            Nenhum e-mail enviado pela empresa ${process.env.APP} tem arquivos anexados ou solicita o preenchimento de senhas e informações",
+        }
+
+        transporter.sendMail(message_content, function (err) {
+            if (err) {
+                console.log("Erro ao enviar o email:", err),
+                    res.status(200).json({
+                        message: `Email não enviado, tente novamente ou contate ${ process.env.EMAIL_ADM }!`,
+                    });
+                return;
+                
+            } else {
+
+                // Retornar resposta de sucesso
+                res.status(200).json({
+                    message: "Email enviado! Verifique a sua caixa de entrada!",
+                    urlRecoveryPassword: `${ data.urlRecoverPassword }?email = ${ data.email }& key=${ user.recoveryPassword } `,
+                });
+                return;
+
+            }
+        });
+
+        res.status(200).json({
+            message: "Chave de recuperação de senha gerada com sucesso c/ link!",
+            urlRecoveryPassword: `${ data.urlRecoverPassword }?email = ${ data.email }& key=${ user.recoveryPassword } `,
+            key: user.recoveryPassword,
+        });
 
     } catch (error: any) {
         if (error instanceof yup.ValidationError) {
