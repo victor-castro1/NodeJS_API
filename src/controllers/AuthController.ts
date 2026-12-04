@@ -17,6 +17,8 @@ import crypto from "crypto";
 // Importar o nodemailer
 import nodemailer from "nodemailer";
 
+import { verifyToken } from "../middleware/authMiddleWare";
+
 // Criando aplicação Express -> ROTAS
 const router = express();
 
@@ -58,6 +60,117 @@ router.post("/", async (req: Request, res: Response) => {
         // Retornar erro em caso de falha
         res.status(401).json({
             message: error.message || "Erro ao realizar login",
+        });
+    }
+})
+
+// Criar rota para validar token 
+// Endereço para acessar a api através da aplicação com o verbo Post -> http://localhost:8000/validate-token
+// Enviar o Bearer token do usuário logado, exemplo: Bearer <colocar-o-token-gerado-com-jwt>
+
+router.get("/validate-token", verifyToken, async (req: Request, res: Response) => {
+    res.status(200).json({
+        message: "Token Inválido!!",
+        userId: (req as any).user.id,
+    });
+})
+
+// Criar a rota para cadastra o usuário
+// Endereço para acessar a api através da aplicação com o verbo Post -> http://localhost:8000/new-users
+// A aplicação externa deve indicar que está enviando dados em formato JSON -> Content-Type: application/json
+// Dados em formato de Objeto
+
+/*
+    "name": "Adriano",
+    "email": "adriano@baiao.com.br",
+    "password": "0123456789ABCDEF",
+    "situation": 1
+*/
+
+router.post("/new-users", verifyToken, async(req:Request, res:Response) => {
+    try {
+
+        // Receber os dados enviados -> no corpo da requisição
+        const data = req.body;
+
+        // Validar os dados utilizando o yup
+        // Para fazer o teste, utilize o Postman ou Insomnia, e envie um JSON no corpo da requisição
+        const schema = yup.object().shape({
+
+            // Validação do campo nome 
+            name: yup.string()
+                .required("O campo nome é obrigatório!")
+                .min(3, "O nome deve ter no mínimo 3 caracteres!"),
+
+            // Validação do campo e-mail
+            email: yup.string()
+                .required("O campo e-mail é obrigatório!")
+                .email("Informe um e-mail válido!"),
+
+            // Validação do campo senha 
+            password: yup.string()
+                .required("O campo senha é obrigatório!!!!!!")
+                .min(12, "A senha deve ter no mínimo 12 caracteres para a segurança"),
+            
+            // Validação do campo situação 
+            situationId: yup.number()
+                .required("O campo situação é obrigatório!")
+                .integer("A situação deve ser um número inteiro!")
+                .positive("A situação deve ser um número positivo!"),
+        });
+
+        await schema.validate(data, { abortEarly: false });
+
+        const { name, email, password, situationId } = data;
+
+        const userRepository = AppDataSource.getRepository(User);
+
+        // Recuperar o registro do banco de dados com o valor da coluna e-mail
+        const existingUser = await userRepository.findOne({
+            where: { email }
+        })
+
+        // Verifique se já existe o usuário com o mesmo e-mail
+        if (existingUser) {
+            res.status(400).json({
+                messagem: "Já existe um usuário com esse e-mail cadastrado no banco de dados!!",
+            });
+            return;
+        }
+
+        // Criptografiar a senha do usuário -> para segurança
+        // data.password = await bcrypt.hash(data.password, 10);
+
+        // Criando -> novo usuário do registro
+        const newUser = userRepository.create({
+            name,
+            email,
+            password: data.password,
+            situation: { id: Number(situationId) },
+        });
+
+        // Salvar registro novo -> Banco de Dados
+        await userRepository.save(newUser);
+
+        // Informar a resposta -> se o usuário foi cadastrado corretamente
+        res.status(201).json({
+            messagem: "Usuário cadastrado com sucesso!!",
+            user: newUser,
+        });
+
+    // Retornar erro -> DE VALIDAÇÃO    
+    }catch(error){
+        if(error instanceof yup.ValidationError){
+            res.status(400).json({
+                messagem: error.errors,
+            });
+            return;
+        }
+
+        // Retornar erro -> caso usuário nçao foi cadastrado adequadamente ou não
+        console.error(error);
+        res.status(500).json({
+            messagem: "Erro ao cadastrar usuário!!",
         });
     }
 })
