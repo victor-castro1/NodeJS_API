@@ -16,6 +16,9 @@ export class User {
     @Column()
     password!: string;                                                      // Senha do usuário -> não pode ser nula
 
+    @Column({ type: "varchar", length: 255, unique: true, nullable: true })
+    recoveryPassword!: string | null;                                       // Token de recuperação de senha -> único (não pode repetir)
+
     @ManyToOne(() => Situation, (situation) => situation.users, { nullable: false, onDelete: "CASCADE" })
     @JoinColumn({ name: "situationId" })
     situation!: Situation;
