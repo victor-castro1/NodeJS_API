@@ -162,24 +162,25 @@ router.post("/users", verifyToken, async(req:Request, res:Response) => {
             return;
         }
 
-        // Criptografiar a senha do usuário -> para segurança
-        // data.password = await bcrypt.hash(data.password, 10);
+        const passwordHash = await bcrypt.hash(password, 10);
 
         // Criando -> novo usuário do registro
         const newUser = userRepository.create({
             name,
             email,
-            password: data.password,
+            password: passwordHash,
             situation: { id: Number(situationId) },
         });
 
-        // Salvar registro novo -> Banco de Dados
-        await userRepository.save(newUser);
+        // A senha já está criptografada; evitar aplicar novamente o hook de hash da entidade.
+        await userRepository.save(newUser, { listeners: false });
+
+        const { password: _password, ...userWithoutPassword } = newUser;
 
         // Informar a resposta -> se o usuário foi cadastrado corretamente
         res.status(201).json({
             messagem: "Usuário cadastrado com sucesso!!",
-            user: newUser,
+            user: userWithoutPassword,
         });
 
     // Retornar erro -> DE VALIDAÇÃO    
@@ -243,16 +244,17 @@ router.put("/users-password/:id", verifyToken, async(req:Request, res:Response) 
             return;
         }
 
-        // Criptografar antes de salvar 
-        // const hashedPassword = await bcrypt.hash(password, 10);
+        const hashedPassword = await bcrypt.hash(password, 10);
 
-        // userRepository.merge(user, { password: hashedPassword });
+        userRepository.merge(user, { password: hashedPassword });
 
-        const updatedUser = await userRepository.save(user);
+        // A senha já está criptografada; evitar aplicar novamente o hook de hash da entidade.
+        const updatedUser = await userRepository.save(user, { listeners: false });
+        const { password: _password, ...userWithoutPassword } = updatedUser;
 
         res.status(200).json({
             messagem: "Senha do usuário atualizada com sucesso!!",
-            user: updatedUser
+            user: userWithoutPassword
         });
         
     } catch (error) {
@@ -285,7 +287,7 @@ router.put("/users-password/:id", verifyToken, async(req:Request, res:Response) 
 }
 */
 
-router.put("/users/:id", async(req:Request, res:Response) => {
+router.put("/users/:id", verifyToken, async(req:Request, res:Response) => {
     try {
 
         // Obter o id da situação -> dos parâmetros da requisição
@@ -369,11 +371,12 @@ router.put("/users/:id", async(req:Request, res:Response) => {
 
         // Salvar as alterações no banco de dados
         const updatedUser = await userRepository.save(user);
+        const { password: _password, ...userWithoutPassword } = updatedUser;
 
         // Retornar resposta de sucesso
         res.status(201).json({
             messagem: "Usuário atualizado com sucesso!!",
-            user: updatedUser,
+            user: userWithoutPassword,
         });
 
     } catch (error) {
@@ -395,7 +398,7 @@ router.put("/users/:id", async(req:Request, res:Response) => {
 // Criar a rota -> APAGAR/DELETAR O usuário
 // Endereço para acessar a API através da aplicação externa c/ verbo no Postman -> http://localhost:8080/users/:id
 
-router.delete("/users/:id", async(req:Request, res:Response) => {
+router.delete("/users/:id", verifyToken, async(req:Request, res:Response) => {
     try {
 
         // Obter o id do usuário -> a partir dos parâmetros da requisição

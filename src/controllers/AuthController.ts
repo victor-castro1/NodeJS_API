@@ -152,10 +152,12 @@ router.post("/new-users", verifyToken, async(req:Request, res:Response) => {
         // Salvar registro novo -> Banco de Dados
         await userRepository.save(newUser);
 
+        const { password: _password, ...userWithoutPassword } = newUser;
+
         // Informar a resposta -> se o usuário foi cadastrado corretamente
         res.status(201).json({
             messagem: "Usuário cadastrado com sucesso!!",
-            user: newUser,
+            user: userWithoutPassword,
         });
 
     // Retornar erro -> DE VALIDAÇÃO    
