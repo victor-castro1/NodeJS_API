@@ -41,7 +41,7 @@ router.get("/users", verifyToken, async(req:Request, res:Response) => {
         const limit = Number(req.query.limit) || 10;
 
         // Usar o serviço de paginação
-        const result = await PaginationService.paginate(userRepository, page, limit, {id: "DESC"});
+        const result = await PaginationService.paginate(userRepository, page, limit, {id: "DESC"}, { situation: true });
 
         // Retornar RESPOSTA com dados (200) + Informações da paginação
         res.status(200).json(result);
@@ -69,7 +69,10 @@ router.get("/users/:id", verifyToken, async(req:Request, res:Response) => {
         const userRepository = AppDataSource.getRepository(User);
 
         // Buscar o usuário no Banco de DADOS -> pelo ID
-        const user = await userRepository.findOneBy({ id });
+        const user = await userRepository.findOne({ 
+            relations: { situation: true },
+            where: {id} 
+        });
 
         // Verificar se o usuário -> Foi encontrado ou não
         if (!user) {

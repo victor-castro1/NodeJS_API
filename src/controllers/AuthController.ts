@@ -313,7 +313,7 @@ router.post("/recover-password", async (req: Request, res: Response) => {
 // Dados em formato de objeto
 /*
 {
-    "recoverPassword": "chave-recuperar-senha",
+    "recoveryPassword": "chave-recuperar-senha",
     "email": "baiao@baiao.com.br"
 }
 */
@@ -327,7 +327,7 @@ router.post("/validate-recover-password", async (req: Request, res: Response) =>
         const schema = yup.object().shape({
 
             // Validação do campo nome 
-            urlRecoverPassword: yup.string()
+            recoveryPassword: yup.string()
                 .required("A chave é obrigatória!"),
 
             // Validação do campo e-mail
@@ -381,7 +381,7 @@ router.post("/validate-recover-password", async (req: Request, res: Response) =>
 // Dados em formato de objeto
 /*
 {
-    "recoverPassword": "chave-recuperar-senha",
+    "recoveryPassword": "chave-recuperar-senha",
     "email": "baiao@baiao.com.br",
     "password": "123456"
 }
@@ -396,7 +396,7 @@ router.put("/update-password", async (req: Request, res: Response) => {
         const schema = yup.object().shape({
 
             // Validação do campo nome 
-            urlRecoverPassword: yup.string()
+            recoveryPassword: yup.string()
                 .required("A chave é obrigatória!"),
 
             // Validação do campo e-mail
@@ -428,11 +428,8 @@ router.put("/update-password", async (req: Request, res: Response) => {
             return;
         }
 
-        // Atribuir o valor nulo para a coluna recoverPassword
-        data.recoverPassword = null
-
-        // Atualizar os dados do usuário 
-        userRepository.merge(user, data)
+        user.password = data.password;
+        user.recoveryPassword = null;
 
         // Salvar as alterações no banco de dados
         await userRepository.save(user);
