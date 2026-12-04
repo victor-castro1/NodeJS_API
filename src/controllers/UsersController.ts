@@ -160,7 +160,7 @@ router.post("/users", verifyToken, async(req:Request, res:Response) => {
         }
 
         // Criptografiar a senha do usuário -> para segurança
-        data.password = await bcrypt.hash(data.password, 10);
+        // data.password = await bcrypt.hash(data.password, 10);
 
         // Criando -> novo usuário do registro
         const newUser = userRepository.create({
@@ -241,9 +241,9 @@ router.put("/users-password/:id", verifyToken, async(req:Request, res:Response) 
         }
 
         // Criptografar antes de salvar 
-        const hashedPassword = await bcrypt.hash(password, 10);
+        // const hashedPassword = await bcrypt.hash(password, 10);
 
-        userRepository.merge(user, { password: hashedPassword });
+        // userRepository.merge(user, { password: hashedPassword });
 
         const updatedUser = await userRepository.save(user);
 
